@@ -35,5 +35,5 @@ if (-not $SkipInstaller) {
     $setup = "artifacts/installer/Pati-Setup-$Version.exe"
     $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  Pati-Setup-$Version.exe" | Out-File "$setup.sha256" -Encoding ascii
-    Write-Host "Hazır: $setup ($([math]::Round((Get-Item $setup).Length / 1MB)) MB)"
+    Write-Host "Hazir: $setup ($([math]::Round((Get-Item $setup).Length / 1MB)) MB)"
 }

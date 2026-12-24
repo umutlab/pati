@@ -1,5 +1,7 @@
 # Pati
 
+[![CI](https://github.com/umutlab/pati/actions/workflows/ci.yml/badge.svg)](https://github.com/umutlab/pati/actions/workflows/ci.yml)
+
 Windows görev çubuğunda yaşayan, müzikte dans eden ve seninle konuşan masaüstü evcil hayvanı.
 
 ![Kedi, köpek, tavşan, penguen ve ejderha görev çubuğunun üstünde](docs/banner.png)
@@ -17,7 +19,7 @@ Beş hayvan var: kedi, köpek, tavşan, penguen ve ejderha.
 
 ## Kurulum
 
-1. Releases sayfasından `Pati-Setup-x.y.z.exe` dosyasını indir ve çalıştır. Yönetici izni gerekmez.
+1. [Releases](https://github.com/umutlab/pati/releases/latest) sayfasından `Pati-Setup-x.y.z.exe` dosyasını indir ve çalıştır. Yönetici izni gerekmez.
 2. Windows "bilinmeyen yayıncı" uyarısı gösterebilir, çünkü dosya ücretli bir sertifikayla imzalanmadı. **Ek bilgi > Yine de çalıştır** ile devam edebilirsin. İndirdiğin dosyayı doğrulamak istersen yanındaki `.sha256` dosyasıyla karşılaştır.
 
 Windows 10 (2004) ve üstü, 64 bit gerekir. Sesli konuşma için Windows'un Türkçe sesi kurulu olmalıdır; yoksa Pati yalnızca yazıyla konuşur.
@@ -25,6 +27,8 @@ Windows 10 (2004) ve üstü, 64 bit gerekir. Sesli konuşma için Windows'un Tü
 ## Yapay zekâ ile sohbet (isteğe bağlı)
 
 Pati ilk kurulduğunda hazır cevaplarla, internetsiz konuşur. Gerçek sohbet için **Ayarlar > Sohbet** bölümüne kendi Anthropic API anahtarını girebilirsin. Kullanım ücreti senin API hesabından kesilir.
+
+Varsayılan model Claude Opus 5.6, Anthropic tarafında 30 günlük veri saklama gerektirir. Hesabın buna izin vermiyorsa istek reddedilir.
 
 ## Gizlilik
 
