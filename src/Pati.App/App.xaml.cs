@@ -7,7 +7,8 @@ public partial class App : Application
     private const string MutexName = "Pati.MasaustuEvcilHayvan";
     private const string ShowEventName = MutexName + ".Goster";
     private const string QuitEventName = MutexName + ".Kapat";
-    private static readonly TimeSpan QuitTimeout = TimeSpan.FromSeconds(8);
+    // Yeni kurulan exe'nin ilk açılışı virüs taraması yüzünden yavaştır; o sırada gelen kapatma isteği de beklemeli.
+    private static readonly TimeSpan QuitTimeout = TimeSpan.FromSeconds(30);
 
     private Mutex? _mutex;
     private EventWaitHandle? _showEvent;
