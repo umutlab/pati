@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Geliştirici aracı: README görselini ve uygulama ikonunu gerçek çizim kodundan üretir. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../src/Pati.App/Art/*.cs" LinkBase="Art" />
+    <ProjectReference Include="../../src/Pati.Core/Pati.Core.csproj" />
+  </ItemGroup>
+</Project>

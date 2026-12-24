@@ -1,0 +1,16 @@
+# Yerel tasarım ve plan notları, yayınlanmaz
+docs/superpowers/
+.superpowers/
+.claude/
+
+# Derleme çıktıları
+bin/
+obj/
+artifacts/
+publish/
+*.user
+.vs/
+
+# Gizli bilgiler
+*.pfx
+.env
