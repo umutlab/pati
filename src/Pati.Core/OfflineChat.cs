@@ -15,11 +15,13 @@ public sealed partial class OfflineChat(Random rng, Func<DateTime> now)
 
     private sealed record Intent(string[] Phrases, string[] Replies);
 
+    private static readonly Intent Crisis =
+        new(["intihar", "olmek istiyorum", "kendime zarar", "yasamak istemiyorum", "canima kiy"],
+            ["Bunu bana yazdığına sevindim ama ben küçük bir masaüstü hayvanıyım, sana gerçek bir insan lazım. Tehlikedeysen hemen 112'yi ara ya da güvendiğin birine şimdi haber ver, olur mu?"]);
+
     // Sıra önemlidir: özel niyetler genel olanlardan önce gelir. Kalıplar normalize edilmiş yazılır.
     private static readonly Intent[] Intents =
     [
-        new(["intihar", "olmek istiyorum", "kendime zarar", "yasamak istemiyorum", "canima kiy"],
-            ["Bunu bana yazdığına sevindim ama ben küçük bir masaüstü hayvanıyım, sana gerçek bir insan lazım. Tehlikedeysen hemen 112'yi ara ya da güvendiğin birine şimdi haber ver, olur mu?"]),
         new(["nasilsin", "naber", "ne haber", "iyi misin", "keyfin nasil"],
             ["Harikayım! Bugün görev çubuğunu baştan sona turladım. Sen nasılsın?",
              "Karnım tok, keyfim yerinde. Senden ne haber?",
@@ -78,6 +80,22 @@ public sealed partial class OfflineChat(Random rng, Func<DateTime> now)
 
     public ChatReply Reply(string message, ChatContext context)
     {
+        if (TryLocal(message, context) is { } local) return local;
+        var text = TurkishText.Normalize(message);
+
+        foreach (var intent in Intents)
+            if (intent.Phrases.Any(p => HasPhrase(text, p)))
+                return new(Fill(Pick(intent.Replies), context));
+
+        return new(Fill(Pick(Unknown), context));
+    }
+
+    /// <summary>
+    /// Cevabı kesin olan sorular (saat, tarih, şarkı, isimler) ve kriz mesajları.
+    /// Yapay zekâ açıkken de önce buraya bakılır, böylece çalan şarkı dışarı gönderilmez.
+    /// </summary>
+    public ChatReply? TryLocal(string message, ChatContext context)
+    {
         var text = TurkishText.Normalize(message);
         if (text.Length == 0) return new(Fill("Bir şey mi dedin? Kulağım sende.", context));
 
@@ -108,11 +126,7 @@ public sealed partial class OfflineChat(Random rng, Func<DateTime> now)
                 ? $"Şu an \"{song}\" çalıyor. Zevkine bayıldım!"
                 : "Şu an çalan bir şarkı göremiyorum. Bir tane açsana!");
 
-        foreach (var intent in Intents)
-            if (intent.Phrases.Any(p => HasPhrase(text, p)))
-                return new(Fill(Pick(intent.Replies), context));
-
-        return new(Fill(Pick(Unknown), context));
+        return Crisis.Phrases.Any(p => HasPhrase(text, p)) ? new(Crisis.Replies[0]) : null;
     }
 
     /// <summary>Hayvanın kendiliğinden söylediği söz.</summary>

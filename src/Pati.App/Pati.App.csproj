@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <AssemblyName>Pati</AssemblyName>
+    <RootNamespace>Pati.App</RootNamespace>
+    <Product>Pati</Product>
+    <Description>Görev çubuğunda yaşayan masaüstü evcil hayvan</Description>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- WPF, DPI ayarını manifestten okur; WinForms'un karşı önerisi burada geçerli değil. -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+    <ApplicationIcon>Assets/pati.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>tr;en</SatelliteResourceLanguages>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <InternalsVisibleTo Include="Pati.App.Tests" />
+    <Resource Include="Assets/pati.ico" />
+    <PackageReference Include="Anthropic" Version="13.25.0" />
+    <PackageReference Include="NAudio.Wasapi" Version="3.4.0" />
+    <ProjectReference Include="../Pati.Core/Pati.Core.csproj" />
+  </ItemGroup>
+</Project>

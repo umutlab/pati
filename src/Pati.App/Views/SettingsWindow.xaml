@@ -1,0 +1,179 @@
+<Window x:Class="Pati.App.Views.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Pati Ayarları" Width="860" Height="640" MinWidth="780" MinHeight="480" WindowStartupLocation="CenterScreen"
+        Background="{StaticResource Canvas}" FontFamily="{StaticResource Font}" Icon="/Pati;component/Assets/pati.ico" UseLayoutRounding="True">
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="204" />
+            <ColumnDefinition />
+        </Grid.ColumnDefinitions>
+
+        <DockPanel Margin="18,22,10,18">
+            <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Hint}" Text="Değişiklikler anında uygulanır." Margin="8,0,0,0" />
+            <StackPanel x:Name="Tabs">
+                <RadioButton Style="{StaticResource Nav}" GroupName="Nav" Content="Hayvanım" Tag="PetPage" Checked="OnNavigate" IsChecked="True" />
+                <RadioButton Style="{StaticResource Nav}" GroupName="Nav" Content="Davranış" Tag="BehaviorPage" Checked="OnNavigate" />
+                <RadioButton Style="{StaticResource Nav}" GroupName="Nav" Content="Müzik ve ses" Tag="SoundPage" Checked="OnNavigate" />
+                <RadioButton Style="{StaticResource Nav}" GroupName="Nav" Content="Sohbet" Tag="ChatPage" Checked="OnNavigate" />
+                <RadioButton Style="{StaticResource Nav}" GroupName="Nav" Content="Genel" Tag="GeneralPage" Checked="OnNavigate" />
+            </StackPanel>
+        </DockPanel>
+
+        <ScrollViewer x:Name="Scroller" Grid.Column="1" VerticalScrollBarVisibility="Auto" Focusable="False">
+            <Grid Margin="14,24,26,14">
+
+                <StackPanel x:Name="PetPage">
+                    <TextBlock Style="{StaticResource Heading}" Text="Hayvanım" />
+                    <Border Style="{StaticResource Panel}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Label}" Text="Kim gelsin?" />
+                            <UniformGrid x:Name="PetCards" Rows="1" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Panel}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Label}" Text="Adı" />
+                            <TextBox x:Name="PetNameBox" MaxLength="24" MaxWidth="300" HorizontalAlignment="Left" Width="300"
+                                     AutomationProperties.Name="Hayvanın adı" LostFocus="OnNamesEdited" KeyDown="OnNameKey" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Panel}">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock x:Name="ScaleValue" DockPanel.Dock="Right" Style="{StaticResource Label}" />
+                                <TextBlock Style="{StaticResource Label}" Text="Boyut" />
+                            </DockPanel>
+                            <Slider x:Name="ScaleSlider" Minimum="0.6" Maximum="2" SmallChange="0.05" LargeChange="0.1" AutomationProperties.Name="Boyut" ValueChanged="OnSlider" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel x:Name="BehaviorPage" Visibility="Collapsed">
+                    <TextBlock Style="{StaticResource Heading}" Text="Davranış" />
+                    <Border Style="{StaticResource Panel}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Label}" Text="Fareyi takip etsin mi?" />
+                            <StackPanel x:Name="FollowChoices" Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource Segment}" GroupName="Follow" Content="Hayır" Tag="Off" Checked="OnFollow" />
+                                <RadioButton Style="{StaticResource Segment}" GroupName="Follow" Content="Ara sıra" Tag="Sometimes" Checked="OnFollow" />
+                                <RadioButton Style="{StaticResource Segment}" GroupName="Follow" Content="Hep peşimde" Tag="Always" Checked="OnFollow" />
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,10,0,0" Text="Ara sıra: fare görev çubuğuna yaklaşınca peşinden koşar. Gözleri her zaman fareyi izler." />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Panel}">
+                        <StackPanel>
+                            <CheckBox x:Name="RoamBox" Content="Kendi kendine gezsin" Click="OnToggle" />
+                            <CheckBox x:Name="FullscreenBox" Content="Tam ekran oyun ve filmlerde saklansın" Click="OnToggle" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Panel}">
+                        <StackPanel>
+                            <DockPanel>
+                                <TextBlock x:Name="SpeedValue" DockPanel.Dock="Right" Style="{StaticResource Label}" />
+                                <TextBlock Style="{StaticResource Label}" Text="Hız" />
+                            </DockPanel>
+                            <Slider x:Name="SpeedSlider" Minimum="0.4" Maximum="2.5" SmallChange="0.05" LargeChange="0.2" AutomationProperties.Name="Hız" ValueChanged="OnSlider" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Panel}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Label}" Text="Gezebileceği ekranlar" />
+                            <StackPanel x:Name="ScreenList" />
+                            <TextBlock x:Name="ScreenHint" Style="{StaticResource Hint}" Margin="0,6,0,0" Text="En az bir ekran açık kalmalı." />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel x:Name="SoundPage" Visibility="Collapsed">
+                    <TextBlock Style="{StaticResource Heading}" Text="Müzik ve ses" />
+                    <Border Style="{StaticResource Panel}">
+                        <StackPanel>
+                            <CheckBox x:Name="DanceBox" Content="Müzik çalınca dans etsin" Click="OnToggle" />
+                            <CheckBox x:Name="AnnounceBox" Content="Yeni şarkının adını söylesin" Click="OnToggle" />
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,6,0,0" Text="Ritmi bulmak için bilgisayardan çıkan sesi anlık ölçer. Mikrofonu kullanmaz, sesi kaydetmez." />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Panel}">
+                        <StackPanel>
+                            <CheckBox x:Name="VoiceBox" Content="Sesli konuşsun" Click="OnToggle" />
+                            <TextBlock x:Name="NoVoiceHint" Style="{StaticResource Hint}" Foreground="{StaticResource Danger}" Margin="0,2,0,10" Visibility="Collapsed"
+                                       Text="Bilgisayarında Türkçe ses yok, bu yüzden yalnızca yazıyla konuşuyor. Windows Ayarlar > Zaman ve dil > Konuşma > Ses ekle bölümünden Türkçe'yi ekleyip Pati'yi yeniden başlat." />
+                            <DockPanel Margin="0,8,0,0">
+                                <TextBlock x:Name="VolumeValue" DockPanel.Dock="Right" Style="{StaticResource Label}" />
+                                <TextBlock Style="{StaticResource Label}" Text="Ses düzeyi" />
+                            </DockPanel>
+                            <Slider x:Name="VolumeSlider" Minimum="0" Maximum="1" SmallChange="0.05" LargeChange="0.1" AutomationProperties.Name="Ses düzeyi" ValueChanged="OnSlider" />
+                            <DockPanel Margin="0,8,0,0">
+                                <TextBlock x:Name="PitchValue" DockPanel.Dock="Right" Style="{StaticResource Label}" />
+                                <TextBlock Style="{StaticResource Label}" Text="Ses tonu" />
+                            </DockPanel>
+                            <Slider x:Name="PitchSlider" Minimum="0.6" Maximum="2" SmallChange="0.05" LargeChange="0.1" AutomationProperties.Name="Ses tonu" ValueChanged="OnSlider" />
+                            <Button x:Name="TryVoice" Style="{StaticResource Quiet}" Content="Sesi dene" HorizontalAlignment="Left" Margin="0,10,0,0" Click="OnTryVoice" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel x:Name="ChatPage" Visibility="Collapsed">
+                    <TextBlock Style="{StaticResource Heading}" Text="Sohbet" />
+                    <Border Style="{StaticResource Panel}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Label}" Text="Sana nasıl seslensin?" />
+                            <TextBox x:Name="UserNameBox" MaxLength="24" Width="300" HorizontalAlignment="Left" AutomationProperties.Name="Senin adın"
+                                     LostFocus="OnNamesEdited" KeyDown="OnNameKey" />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Panel}">
+                        <StackPanel>
+                            <TextBlock Style="{StaticResource Label}" Text="Kendiliğinden konuşma" />
+                            <StackPanel x:Name="ChatterChoices" Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource Segment}" GroupName="Chatter" Content="Hiç" Tag="Off" Checked="OnChatter" />
+                                <RadioButton Style="{StaticResource Segment}" GroupName="Chatter" Content="Nadiren" Tag="Rare" Checked="OnChatter" />
+                                <RadioButton Style="{StaticResource Segment}" GroupName="Chatter" Content="Normal" Tag="Normal" Checked="OnChatter" />
+                                <RadioButton Style="{StaticResource Segment}" GroupName="Chatter" Content="Sık sık" Tag="Often" Checked="OnChatter" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Panel}">
+                        <StackPanel>
+                            <CheckBox x:Name="AiBox" Content="Yapay zekâ ile sohbet (Claude)" Click="OnAiToggle" />
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,2,0,14"
+                                       Text="Kapalıyken hazır cevaplarla, internetsiz konuşur. Açıkken yazdıkların, hayvanın adı ve senin adın Anthropic'e gönderilir; ücreti kendi API hesabından kesilir." />
+                            <TextBlock Style="{StaticResource Label}" Text="API anahtarı" />
+                            <DockPanel MaxWidth="480" HorizontalAlignment="Left">
+                                <Button x:Name="RemoveKey" DockPanel.Dock="Right" Style="{StaticResource Quiet}" Content="Sil" Margin="8,0,0,0" Click="OnRemoveKey" />
+                                <Button x:Name="SaveKey" DockPanel.Dock="Right" Content="Kaydet" Margin="8,0,0,0" Click="OnSaveKey" />
+                                <PasswordBox x:Name="KeyBox" Width="280" AutomationProperties.Name="API anahtarı" />
+                            </DockPanel>
+                            <TextBlock x:Name="KeyStatus" Style="{StaticResource Hint}" Margin="0,8,0,14" AutomationProperties.LiveSetting="Polite" />
+                            <TextBlock Style="{StaticResource Label}" Text="Model" />
+                            <StackPanel x:Name="ModelChoices" Orientation="Horizontal">
+                                <RadioButton Style="{StaticResource Segment}" GroupName="Model" Content="Opus 5.6" Tag="claude-opus-5-6" Checked="OnModel" />
+                                <RadioButton Style="{StaticResource Segment}" GroupName="Model" Content="Sonnet 5.6" Tag="claude-sonnet-5-6" Checked="OnModel" />
+                            </StackPanel>
+                            <TextBlock Style="{StaticResource Hint}" Margin="0,8,0,0" Text="Opus daha yetenekli, Sonnet daha ucuzdur." />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel x:Name="GeneralPage" Visibility="Collapsed">
+                    <TextBlock Style="{StaticResource Heading}" Text="Genel" />
+                    <Border Style="{StaticResource Panel}">
+                        <StackPanel>
+                            <CheckBox x:Name="AutostartBox" Content="Bilgisayar açılınca Pati de gelsin" Click="OnAutostart" />
+                            <TextBlock x:Name="AutostartError" Style="{StaticResource Hint}" Foreground="{StaticResource Danger}" Visibility="Collapsed"
+                                       Text="Windows bu ayarı değiştirmeme izin vermedi. Görev Yöneticisi > Başlangıç uygulamaları bölümünden değiştirebilirsin." />
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Panel}">
+                        <StackPanel>
+                            <TextBlock x:Name="VersionText" Style="{StaticResource Label}" />
+                            <TextBlock Style="{StaticResource Hint}" Text="Açık kaynak, MIT lisanslı. Kullanım verisi toplamaz." />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</Window>

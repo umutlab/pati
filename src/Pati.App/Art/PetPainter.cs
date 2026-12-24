@@ -344,7 +344,7 @@ internal sealed class PetPainter
                 {
                     var bend = _pose.Action switch
                     {
-                        PetAction.Sleep => side * 38 - 40,
+                        PetAction.Sleep => side * 11 - 78,
                         PetAction.Run or PetAction.Hop => -34 + side * 6,
                         PetAction.Dance => side * 10 + Math.Sin(_pose.DancePhase * Math.PI) * 14,
                         _ => side * 9 + (side > 0 ? twitch : 0),
@@ -420,8 +420,9 @@ internal sealed class PetPainter
 
     private void Face(double fx, double fy)
     {
-        _dc.DrawEllipse(Blush, null, new Point(-26 + fx, 11 + fy), 7, 4.5);
-        _dc.DrawEllipse(Blush, null, new Point(26 + fx, 11 + fy), 7, 4.5);
+        // Yanaklar başın konturunu aşmasın.
+        _dc.DrawEllipse(Blush, null, new Point(Math.Max(-27, -26 + fx), 11 + fy), 6.5, 4.5);
+        _dc.DrawEllipse(Blush, null, new Point(Math.Min(27, 26 + fx), 11 + fy), 6.5, 4.5);
 
         var asleep = _pose.Action == PetAction.Sleep;
         var happy = _pose.Action == PetAction.Petted || (_pose.Action == PetAction.Dance && _pose.DancePhase % 8 > 4);

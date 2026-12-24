@@ -1,8 +1,10 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Pati.App/Pati.App.csproj" />
     <Project Path="src/Pati.Core/Pati.Core.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Pati.App.Tests/Pati.App.Tests.csproj" />
     <Project Path="tests/Pati.Core.Tests/Pati.Core.Tests.csproj" />
   </Folder>
   <Folder Name="/tools/">
