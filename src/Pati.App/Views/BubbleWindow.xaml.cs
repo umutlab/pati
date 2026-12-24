@@ -35,13 +35,20 @@ public partial class BubbleWindow : Window
 
     public void Say(string text, string? mine = null)
     {
-        SetWaiting(false);
         Words.Text = text;
         Mine.Text = mine is null ? "" : "Sen: " + mine;
         Mine.Visibility = mine is null ? Visibility.Collapsed : Visibility.Visible;
         // Okuma süresi: kısa söz çabuk, uzun söz geç kaybolur.
         _secondsLeft = Math.Clamp(2.5 + text.Length * 0.07, 3.5, 16);
         Appear();
+    }
+
+    /// <summary>Beklenen cevap geldi. Kullanıcı bu arada başka pencereye geçtiyse sohbet kapanır, cevap okunup kaybolur.</summary>
+    public void ShowReply(string text, string mine)
+    {
+        SetWaiting(false);
+        Say(text, mine);
+        if (!IsActive) EndChat();
     }
 
     public void ShowThinking(string mine)
@@ -62,12 +69,17 @@ public partial class BubbleWindow : Window
 
     public void CloseChat()
     {
+        EndChat();
+        Hide();
+    }
+
+    private void EndChat()
+    {
         IsChatOpen = false;
         SetWaiting(false);
         InputRow.Visibility = Visibility.Collapsed;
         Input.Clear();
         Native.SetNoActivate(Handle, true);
-        Hide();
     }
 
     public void Tick(double dt, bool speaking)

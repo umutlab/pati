@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using NAudio.CoreAudioApi;
 using NAudio.Wave;
 using Pati.Core;
 using Windows.Media.Control;
@@ -13,12 +14,21 @@ internal sealed class MusicService : IDisposable
 {
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(5);
 
+    private static readonly TimeSpan OutputPoll = TimeSpan.FromSeconds(0.5);
+    private static readonly TimeSpan IdleBeforeStop = TimeSpan.FromSeconds(20);
+    private const float AudiblePeak = 0.0002f;
+
     private readonly MusicGate _gate = new();
+    private readonly MMDeviceEnumerator _devices = new();
     private WasapiRecorder? _recorder;
     private volatile BeatDetector? _detector;
     private volatile bool _recorderStopped;
     private long _lastSampleTicks;
+    private string? _recordedDevice;
     private DateTime _nextStart;
+    private DateTime _nextOutputPoll;
+    private DateTime _lastAudible;
+    private string? _lastAnnounced;
     private DateTime _nextMediaPoll;
     private bool _polling;
     private bool _mediaPlaying;
@@ -44,7 +54,7 @@ internal sealed class MusicService : IDisposable
         }
 
         if (_recorderStopped) StopRecorder();
-        if (_recorder is null && DateTime.UtcNow >= _nextStart) StartRecorder();
+        if (DateTime.UtcNow >= _nextOutputPoll) FollowOutput();
         if (DateTime.UtcNow >= _nextMediaPoll && !_polling)
         {
             _nextMediaPoll = DateTime.UtcNow.AddSeconds(1.5);
@@ -55,6 +65,39 @@ internal sealed class MusicService : IDisposable
         var silent = Environment.TickCount64 - Interlocked.Read(ref _lastSampleTicks) > 700;
         var detector = _detector;
         IsPlaying = _gate.Update(dt, silent ? 0 : detector?.Level ?? 0, silent ? 0 : detector?.Confidence ?? 0, _mediaPlaying, petSpeaking);
+    }
+
+    /// <summary>
+    /// Yalnızca hoparlörden ses çıkarken dinler: sürekli açık ses akışı bilgisayarın uykuya geçmesini engelleyebilir.
+    /// Varsayılan aygıt değişince (kulaklık takılınca) yeni aygıta geçer.
+    /// </summary>
+    private void FollowOutput()
+    {
+        var now = DateTime.UtcNow;
+        _nextOutputPoll = now + OutputPoll;
+        try
+        {
+            if (!_devices.TryGetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia, out var output))
+            {
+                StopRecorder();
+                return;
+            }
+            using (output)
+            {
+                if (output.AudioMeterInformation.MasterPeakValue > AudiblePeak) _lastAudible = now;
+                if (_recorder is not null && (output.ID != _recordedDevice || now - _lastAudible > IdleBeforeStop)) StopRecorder();
+                if (_recorder is null && _lastAudible == now && now >= _nextStart)
+                {
+                    _recordedDevice = output.ID;
+                    StartRecorder();
+                }
+            }
+        }
+        catch (Exception e) when (e is COMException or InvalidOperationException)
+        {
+            // Aygıt tam bu anda çıkarıldı: sonraki yoklamada yenisi bulunur.
+            StopRecorder();
+        }
     }
 
     private void StartRecorder()
@@ -120,7 +163,10 @@ internal sealed class MusicService : IDisposable
             var song = title.Length == 0 ? null : artist.Length == 0 ? title : $"{title} - {artist}";
             if (song == Song) return;
             Song = song;
-            if (song is not null) SongChanged?.Invoke(title);
+            // Duraklatıp sürdürmek yeni şarkı sayılmaz.
+            if (song is null || song == _lastAnnounced) return;
+            _lastAnnounced = song;
+            SongChanged?.Invoke(title);
         }
         catch (Exception e) when (e is COMException or UnauthorizedAccessException or InvalidOperationException)
         {
@@ -139,5 +185,9 @@ internal sealed class MusicService : IDisposable
         return value.Length > 80 ? value[..80].TrimEnd() + "…" : value;
     }
 
-    public void Dispose() => StopRecorder();
+    public void Dispose()
+    {
+        StopRecorder();
+        _devices.Dispose();
+    }
 }

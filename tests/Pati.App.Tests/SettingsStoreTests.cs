@@ -29,7 +29,9 @@ public sealed class SettingsStoreTests : IDisposable
     {
         Directory.CreateDirectory(_folder);
         File.WriteAllBytes(Path.Combine(_folder, "apikey.bin"), [1, 2, 3]);
-        Assert.Null(new SettingsStore(_folder).ReadApiKey());
+        var store = new SettingsStore(_folder);
+        Assert.Null(store.ReadApiKey());
+        Assert.True(store.IsKeyUnreadable);
     }
 
     [Fact]

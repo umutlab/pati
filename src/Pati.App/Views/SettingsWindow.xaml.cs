@@ -262,7 +262,9 @@ public partial class SettingsWindow : Window
     {
         AiBox.IsChecked = _store.Current.UseAi;
         RemoveKey.IsEnabled = _store.HasApiKey;
-        KeyStatus.Text = (_store.HasApiKey, _store.Current.UseAi) switch
+        KeyStatus.Text = _store.IsKeyUnreadable
+            ? "Kayıtlı anahtar okunamıyor. Yeniden girip kaydet; o zamana kadar hazır cevaplarla konuşur."
+            : (_store.HasApiKey, _store.Current.UseAi) switch
         {
             (true, true) => "Anahtar kayıtlı ve kullanılıyor. Windows hesabınla şifrelenerek bu bilgisayarda saklanır.",
             (true, false) => "Anahtar kayıtlı ama yapay zekâ kapalı.",

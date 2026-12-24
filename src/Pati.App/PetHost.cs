@@ -33,6 +33,7 @@ internal sealed class PetHost : IDisposable
     private readonly Random _rng = new();
     private readonly CancellationTokenSource _closing = new();
 
+    private CancellationTokenSource? _pendingReply;
     private SettingsWindow? _settingsWindow;
     private World _world = new([]);
     private double _lastTick;
@@ -58,7 +59,7 @@ internal sealed class PetHost : IDisposable
     public void Start()
     {
         _window.Clicked += ToggleChat;
-        _window.DragStarted += () => { _bubble.CloseChat(); _speech.Stop(); _brain.BeginDrag(); };
+        _window.DragStarted += () => { CloseChat(); _brain.BeginDrag(); };
         _window.DragEnded += _brain.EndDrag;
         _window.Stroked += distance => { if (_brain.Stroke(distance / PixelScale())) Say(_offline.Petted(Context)); };
         _bubble.MessageSent += message => _ = AnswerAsync(message);
@@ -82,6 +83,8 @@ internal sealed class PetHost : IDisposable
         var world = _desktop.BuildWorld(Settings);
         var cursor = DesktopProbe.Cursor();
         if (world.Nearest(cursor) is not { } monitor) return;
+        _world = world;
+        _placed = true;
         _brain.DropAt(new Vec(
             Math.Clamp(cursor.X, monitor.Bounds.Left + 60, monitor.Bounds.Right - 60),
             Math.Max(monitor.Bounds.Top + 40, monitor.Floor - 420)));
@@ -190,8 +193,7 @@ internal sealed class PetHost : IDisposable
             _window.Show();
             return;
         }
-        _speech.Stop();
-        _bubble.CloseChat();
+        CloseChat();
         _window.Hide();
     }
 
@@ -208,10 +210,20 @@ internal sealed class PetHost : IDisposable
         Say(_autostarted ? _offline.Greeting(Context) : "Ben geldim!");
     }
 
-    private void Say(string text, string? mine = null)
+    /// <summary>Gizliyken ya da tam ekran uygulama varken balon açılmaz: oyunun üstünde asılı kalırdı.</summary>
+    private bool CanShow => !_hiddenByUser && !(_placed && _world.IsEmpty);
+
+    private void Say(string text)
     {
+        // Cevap beklenirken araya giren söz, sorunun yerini almasın.
+        if (!CanShow || _pendingReply is not null) return;
         _brain.WakeUp();
-        _bubble.Say(text, mine);
+        _bubble.Say(text);
+        Speak(text);
+    }
+
+    private void Speak(string text)
+    {
         if (Settings.VoiceEnabled) _ = _speech.SpeakAsync(text, Settings.Pitch, Settings.Volume);
     }
 
@@ -236,6 +248,7 @@ internal sealed class PetHost : IDisposable
             CloseChat();
             return;
         }
+        if (!CanShow) return;
         _brain.WakeUp();
         if (!_bubble.IsVisible) _bubble.Say(Settings.UserName.Length > 0 ? $"Dinliyorum {Settings.UserName}!" : "Dinliyorum!");
         _bubble.OpenChat();
@@ -243,22 +256,35 @@ internal sealed class PetHost : IDisposable
 
     private void CloseChat()
     {
+        _pendingReply?.Cancel();
+        _pendingReply = null;
         _speech.Stop();
         _bubble.CloseChat();
     }
 
     private async Task AnswerAsync(string message)
     {
+        using var pending = CancellationTokenSource.CreateLinkedTokenSource(_closing.Token);
+        _pendingReply = pending;
         _bubble.ShowThinking(message);
         try
         {
-            var reply = await _chat.ReplyAsync(message, Context, _closing.Token);
+            var reply = await _chat.ReplyAsync(message, Context, pending.Token);
+            // Sohbet kapatıldıysa ya da yeni soru sorulduysa bu cevap artık beklenmiyor.
+            if (_pendingReply != pending) return;
+            _pendingReply = null;
             if (reply.LearnedUserName is { } name) _store.Update(s => s with { UserName = name });
-            if (_bubble.IsChatOpen) Say(reply.Text, message);
+            _brain.WakeUp();
+            _bubble.ShowReply(reply.Text, message);
+            Speak(reply.Text);
         }
         catch (OperationCanceledException)
         {
-            // Uygulama kapanıyor.
+            // Sohbet ya da uygulama kapatıldı.
+        }
+        finally
+        {
+            if (_pendingReply == pending) _pendingReply = null;
         }
     }
 

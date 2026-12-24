@@ -22,6 +22,9 @@ internal sealed class SettingsStore
 
     public bool HasApiKey { get; private set; }
 
+    /// <summary>Dosya var ama açılamıyor: Windows parolası sıfırlanmış ya da dosya bozulmuş olabilir.</summary>
+    public bool IsKeyUnreadable => HasApiKey && ReadApiKey() is null;
+
     public event Action<PetSettings>? Changed;
 
     private string SettingsFile => Path.Combine(_folder, "settings.json");

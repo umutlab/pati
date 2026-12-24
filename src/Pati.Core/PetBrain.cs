@@ -68,7 +68,7 @@ public sealed class PetBrain(Random rng, Vec start)
             return;
         }
 
-        StickToFloor(monitor, dt);
+        if (!StickToFloor(monitor, dt)) return;
         Decide(ctx, monitor);
         if (Action is PetAction.Walk or PetAction.Run) TickMove(dt, ctx, monitor);
     }
@@ -263,6 +263,10 @@ public sealed class PetBrain(Random rng, Vec start)
         var next = new Vec(Position.X + Velocity.X * dt, Position.Y + Velocity.Y * dt);
 
         var monitor = world.At(next);
+        // Altta başka ekran olsa bile bulunduğu ekranın zeminini delip geçmez.
+        if (world.At(Position) is { } current && Position.Y <= current.Floor && next.Y >= current.Floor
+            && next.X >= current.Bounds.Left && next.X < current.Bounds.Right)
+            monitor = current;
         if (monitor is null)
         {
             // Bütün ekranların dışına çıktı: yandan çarptıysa sektir, yukarı çıktıysa serbest bırak.
@@ -319,17 +323,19 @@ public sealed class PetBrain(Random rng, Vec start)
         else Enter(PetAction.Idle, 0.8 + rng.NextDouble() * 2);
     }
 
-    private void StickToFloor(MonitorArea monitor, double dt)
+    /// <summary>Zemin çok aşağıdaysa düşüşü başlatır ve false döner.</summary>
+    private bool StickToFloor(MonitorArea monitor, double dt)
     {
         // Otomatik gizlenen görev çubuğu açılıp kapanırken hayvan onunla birlikte iner çıkar.
         var gap = monitor.Floor - Position.Y;
         if (gap > 160)
         {
             Enter(PetAction.Fall, double.PositiveInfinity);
-            return;
+            return false;
         }
         var limit = 1400 * dt;
         Position = Position with { Y = Position.Y + Math.Clamp(gap, -limit, limit) };
+        return true;
     }
 
     private double RandomX(MonitorArea m, PetTuning tuning) =>

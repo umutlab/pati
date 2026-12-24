@@ -4,22 +4,40 @@ namespace Pati.App;
 
 public partial class App : Application
 {
-    // Kurulum programı da bu adla çalışan kopyayı bulur; değişirse installer/Pati.iss de değişmeli.
     private const string MutexName = "Pati.MasaustuEvcilHayvan";
-    private const string ShowEventName = "Pati.MasaustuEvcilHayvan.Goster";
+    private const string ShowEventName = MutexName + ".Goster";
+    private const string QuitEventName = MutexName + ".Kapat";
+    private static readonly TimeSpan QuitTimeout = TimeSpan.FromSeconds(8);
 
     private Mutex? _mutex;
     private EventWaitHandle? _showEvent;
+    private EventWaitHandle? _quitEvent;
     private RegisteredWaitHandle? _showWait;
+    private RegisteredWaitHandle? _quitWait;
     private PetHost? _host;
 
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
 
-        _mutex = new Mutex(true, MutexName, out var first);
+        _mutex = new Mutex(false, MutexName);
         _showEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowEventName);
-        if (!first)
+        _quitEvent = new EventWaitHandle(false, EventResetMode.AutoReset, QuitEventName);
+
+        // Kurulum ve kaldırma programı böyle çağırır; çıkış kodu 0, Pati'nin kapandığı anlamına gelir.
+        if (e.Args.Contains("--quit"))
+        {
+            var idle = TryOwnMutex(TimeSpan.Zero);
+            if (!idle)
+            {
+                _quitEvent.Set();
+                idle = TryOwnMutex(QuitTimeout);
+            }
+            Shutdown(idle ? 0 : 1);
+            return;
+        }
+
+        if (!TryOwnMutex(TimeSpan.Zero))
         {
             // Zaten çalışıyor: ikinci hayvan açmak yerine olanı yanına çağır.
             _showEvent.Set();
@@ -29,16 +47,34 @@ public partial class App : Application
 
         _host = new PetHost(autostarted: e.Args.Contains("--autostart"));
         _host.Start();
-        _showWait = ThreadPool.RegisterWaitForSingleObject(_showEvent,
-            (_, _) => Dispatcher.BeginInvoke(() => _host?.ComeHere()), null, Timeout.Infinite, executeOnlyOnce: false);
+        _showWait = Listen(_showEvent, () => _host?.ComeHere());
+        _quitWait = Listen(_quitEvent, Shutdown);
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
         _showWait?.Unregister(null);
+        _quitWait?.Unregister(null);
         _host?.Dispose();
         _showEvent?.Dispose();
+        _quitEvent?.Dispose();
         _mutex?.Dispose();
         base.OnExit(e);
+    }
+
+    private RegisteredWaitHandle Listen(WaitHandle handle, Action action) =>
+        ThreadPool.RegisterWaitForSingleObject(handle, (_, _) => Dispatcher.BeginInvoke(action), null, Timeout.Infinite, executeOnlyOnce: false);
+
+    private bool TryOwnMutex(TimeSpan timeout)
+    {
+        try
+        {
+            return _mutex!.WaitOne(timeout);
+        }
+        catch (AbandonedMutexException)
+        {
+            // Önceki kopya kapandı ya da çöktü; sahiplik artık bizde.
+            return true;
+        }
     }
 }

@@ -33,7 +33,12 @@ public sealed class World(IReadOnlyList<MonitorArea> monitors)
 
     public bool IsEmpty => Monitors.Count == 0;
 
-    public MonitorArea? At(Vec p) => Monitors.FirstOrDefault(m => m.Bounds.Contains(p));
+    /// <summary>Üst üste ekranların ortak kenarı üstteki ekranın zeminidir, bu yüzden önce bir piksel yukarıya bakılır.</summary>
+    public MonitorArea? At(Vec p)
+    {
+        var above = p with { Y = p.Y - 1 };
+        return Monitors.FirstOrDefault(m => m.Bounds.Contains(above)) ?? Monitors.FirstOrDefault(m => m.Bounds.Contains(p));
+    }
 
     public MonitorArea? Nearest(Vec p) => At(p) ?? Monitors.MinBy(m => m.Bounds.DistanceTo(p));
 

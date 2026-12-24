@@ -6,6 +6,9 @@ namespace Pati.Core;
 /// </summary>
 public sealed class BeatDetector
 {
+    /// <summary>Yakalanan ses, Windows ses düzeyiyle kısılmış gelir; kısık sesteki müzik de duyulmalı.</summary>
+    internal const double QuietestLevel = 0.0001;
+
     private const int HopsPerSecond = 100;
     private const int HistoryLength = HopsPerSecond * 6;
     private const double MinBpm = 70, MaxBpm = 180;
@@ -17,7 +20,7 @@ public sealed class BeatDetector
 
     private int _writeIndex, _filled, _hopFill;
     private long _hopCount, _lastBeatHop = -1000, _nextAnalysis;
-    private double _low, _lowEnergy, _fullEnergy, _prevLow = -8, _prevFull = -8;
+    private double _low, _lowEnergy, _fullEnergy, _prevLow = -11, _prevFull = -11;
     private double _level, _bpm, _confidence;
 
     public BeatDetector(int sampleRate)
@@ -65,15 +68,15 @@ public sealed class BeatDetector
             _hopCount = _nextAnalysis = 0;
             _lastBeatHop = -1000;
             _low = _lowEnergy = _fullEnergy = _level = _bpm = _confidence = 0;
-            _prevLow = _prevFull = -8;
+            _prevLow = _prevFull = -11;
         }
     }
 
     private void CloseHop()
     {
         var rms = Math.Sqrt(_fullEnergy / _hopSize);
-        var low = Math.Log10(_lowEnergy / _hopSize + 1e-8);
-        var full = Math.Log10(_fullEnergy / _hopSize + 1e-8);
+        var low = Math.Log10(_lowEnergy / _hopSize + 1e-11);
+        var full = Math.Log10(_fullEnergy / _hopSize + 1e-11);
         _lowEnergy = _fullEnergy = 0;
         _hopFill = 0;
 
@@ -88,7 +91,7 @@ public sealed class BeatDetector
         _filled = Math.Min(_filled + 1, HistoryLength);
         _hopCount++;
 
-        if (_level > 0.002 && onset > mean + 1.6 * deviation && _hopCount - _lastBeatHop > HopsPerSecond * 0.28)
+        if (_level > QuietestLevel && onset > mean + 1.6 * deviation && _hopCount - _lastBeatHop > HopsPerSecond * 0.28)
             _lastBeatHop = _hopCount;
 
         if (_hopCount >= _nextAnalysis)
@@ -110,7 +113,7 @@ public sealed class BeatDetector
     /// <summary>Zarfın kendisiyle kaydırılmış benzerliği; en iyi kayma temponun periyodudur.</summary>
     private void Analyze(double mean)
     {
-        if (_filled < HopsPerSecond * 3 || _level < 0.002)
+        if (_filled < HopsPerSecond * 3 || _level < QuietestLevel)
         {
             _confidence *= 0.6;
             return;
@@ -160,7 +163,7 @@ public sealed class MusicGate
     {
         if (muted) return IsPlaying;
         var needed = mediaPlaying ? 0.22 : 0.42;
-        var hit = level > 0.003 && confidence > needed;
+        var hit = level > BeatDetector.QuietestLevel && confidence > needed;
         _score = Math.Clamp(_score + (hit ? dt / 2.0 : -dt / 3.5), 0, 1);
         if (_score >= 1) IsPlaying = true;
         else if (_score <= 0) IsPlaying = false;

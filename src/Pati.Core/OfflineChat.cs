@@ -100,14 +100,14 @@ public sealed partial class OfflineChat(Random rng, Func<DateTime> now)
         if (text.Length == 0) return new(Fill("Bir şey mi dedin? Kulağım sende.", context));
 
         if (NamePattern().Match(message) is { Success: true } match
-            && PetSettings.CleanName(match.Groups[1].Value) is { Length: > 1 } name
+            && PetSettings.CleanName(match.Groups["ad"].Value) is { Length: > 1 } name
             && !NotNames.Contains(TurkishText.Normalize(name)))
         {
             name = char.ToUpper(name[0], Turkish) + name[1..];
             return new($"Memnun oldum {name}! Adını hiç unutmayacağım.", name);
         }
 
-        if (HasPhrase(text, "adim ne") || HasPhrase(text, "ben kimim"))
+        if (HasPhrase(text, "benim adim ne") || text.StartsWith("adim ne", StringComparison.Ordinal) || HasPhrase(text, "ben kimim"))
             return new(context.UserName.Length > 0
                 ? $"Sen {context.UserName}! Unutur muyum hiç?"
                 : "Daha söylemedin ki! \"Benim adım ...\" diye yaz, aklımda tutayım.");
@@ -213,8 +213,9 @@ public sealed partial class OfflineChat(Random rng, Func<DateTime> now)
     private static bool HasPhrase(string text, string phrase) =>
         (" " + text).Contains(" " + phrase, StringComparison.Ordinal);
 
-    private static readonly HashSet<string> NotNames = ["ne", "neydi", "nedir", "sence", "ney"];
+    private static readonly HashSet<string> NotNames = ["ne", "neydi", "nedir", "sence", "ney", "adim"];
 
-    [GeneratedRegex(@"\b(?:benim\s+)?(?:ad[ıi]m|ismim)\s+([\p{L}]{2,24})", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
+    // "adım" aynı zamanda "basamak" demek: tek başına ancak bütün mesaj bir tanışmaysa isim sayılır.
+    [GeneratedRegex(@"\b(?:benim\s+ad[ıi]m|[iİ]smim)\s+(?<ad>\p{L}{2,24})|^\s*(?:(?:selam|merhaba|hey)\W+)?ad[ıi]m\s+(?<ad>\p{L}{2,24})\W*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]
     private static partial Regex NamePattern();
 }

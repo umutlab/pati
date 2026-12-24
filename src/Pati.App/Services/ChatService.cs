@@ -52,7 +52,8 @@ internal sealed class ChatService(SettingsStore store, OfflineChat offline)
 
     private async Task<string> AskClaudeAsync(string key, string message, ChatContext context, CancellationToken cancel)
     {
-        using var client = new AnthropicClient { ApiKey = key, Timeout = TimeSpan.FromSeconds(40), MaxRetries = 1 };
+        // Adres sabit: başka bir araç için ayarlanmış ANTHROPIC_BASE_URL anahtarı başka sunucuya yönlendirmesin.
+        using var client = new AnthropicClient { ApiKey = key, BaseUrl = "https://api.anthropic.com", Timeout = TimeSpan.FromSeconds(40), MaxRetries = 1 };
         var messages = new List<BetaMessageParam>();
         foreach (var (fromUser, text) in _history)
             messages.Add(fromUser ? new BetaUserMessageParam { Content = text } : new BetaAssistantMessageParam { Content = text });
